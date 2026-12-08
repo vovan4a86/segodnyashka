@@ -76,9 +76,12 @@ class NewsRepository
 
     private function store(FeedFetchResult $result): int
     {
-        $maxAge = now()->subDays((int) config('news.max_age_days', 7));
-        $new = 0;
+        // copy(): now() в Laravel по умолчанию изменяемый, и subDays() сдвинул бы исходный объект.
+        $maxAge = now()->copy()->subDays((int) config('news.max_age_days', 7));
+        $now = now();
 
+        // 1) Отбираем подходящие, считаем хэши ссылок (хэш = идентификатор статьи).
+        $rows = [];
         foreach ($result->items as $item) {
             // Слишком старые не берём. Без даты — берём (дата = момент загрузки).
             if ($item->publishedAt !== null && $item->publishedAt->lt($maxAge)) {
@@ -87,26 +90,52 @@ class NewsRepository
 
             $hash = sha1(mb_strtolower($item->url));
 
-            $article = NewsArticle::firstOrNew(['url_hash' => $hash]);
-            $isNew = ! $article->exists;
-
-            $article->fill([
+            // Одна и та же ссылка в двух лентах — берём один раз.
+            $rows[$hash] ??= [
+                'url_hash' => $hash,
                 'title' => mb_substr($item->title, 0, 500),
                 'source' => mb_substr($item->source, 0, 128),
                 'url' => mb_substr($item->url, 0, 2048),
                 'summary' => $item->summary,
-                'published_at' => $item->publishedAt ?? $article->published_at ?? now(),
-                'fetched_at' => now(),
-            ])->save();
-
-            $new += $isNew ? 1 : 0;
+                'published_at' => ($item->publishedAt ?? $now)->toDateTimeString(),
+                'fetched_at' => $now->toDateTimeString(),
+                'created_at' => $now->toDateTimeString(),
+                'updated_at' => $now->toDateTimeString(),
+            ];
         }
 
-        // Чистим то, что старше окна и на что нет реакций пользователей.
-        NewsArticle::where('published_at', '<', $maxAge->subDays(3))
+        if ($rows === []) {
+            return $this->cleanup($maxAge);
+        }
+
+        // 2) Один запрос: какие уже есть. Известные не трогаем — они не меняются,
+        //    а лишние UPDATE'ы каждые 20 минут по сотне записей были бы пустой работой.
+        $known = [];
+        foreach (array_chunk(array_keys($rows), 500) as $chunk) {
+            foreach (NewsArticle::whereIn('url_hash', $chunk)->pluck('url_hash') as $h) {
+                $known[$h] = true;
+            }
+        }
+
+        $fresh = array_values(array_diff_key($rows, $known));
+
+        // 3) Новые вставляем пачками. insertOrIgnore страхует от гонки двух обновлений.
+        foreach (array_chunk($fresh, 100) as $chunk) {
+            NewsArticle::insertOrIgnore($chunk);
+        }
+
+        $this->cleanup($maxAge);
+
+        return count($fresh);
+    }
+
+    /** Чистит то, что старше окна и на что нет реакций пользователей. */
+    private function cleanup(\Carbon\CarbonInterface $maxAge): int
+    {
+        NewsArticle::where('published_at', '<', $maxAge->copy()->subDays(3))
             ->whereDoesntHave('feedback')
             ->delete();
 
-        return $new;
+        return 0;
     }
 }

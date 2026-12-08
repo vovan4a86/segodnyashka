@@ -39,7 +39,7 @@ class AiTextService
      * Возвращает текущее состояние текста; при необходимости запускает генерацию.
      * Не блокирует запрос: тяжёлая работа — в очереди.
      */
-    public function get(string $kind, ZodiacSign $sign, CarbonImmutable $date, ?int $userId = null): AiText
+    public function get(string $kind, ZodiacSign $sign, CarbonImmutable $date, ?int $userId = null, bool $allowAi = true): AiText
     {
         $text = AiText::where(['kind' => $kind, 'sign' => $sign->value])
             ->whereDate('date', $date->toDateString())
@@ -47,6 +47,12 @@ class AiTextService
 
         if ($text) {
             return $this->heal($text, $sign, $date);
+        }
+
+        // Платный ИИ — только когда это разрешено вызывающим (сегодняшний день).
+        // Для остальных дней создаём офлайн-версию: она бесплатна и детерминирована.
+        if (! $allowAi) {
+            return $this->createOffline($kind, $sign, $date, 'ИИ используется только для сегодняшнего дня');
         }
 
         return $this->start($kind, $sign, $date, $userId);

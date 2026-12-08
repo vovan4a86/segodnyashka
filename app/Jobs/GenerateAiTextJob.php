@@ -13,7 +13,12 @@ class GenerateAiTextJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 90;
+    /**
+     * Должен быть СТРОГО меньше retry_after очереди (по умолчанию 90 с для database),
+     * иначе долгую задачу выдадут второму воркеру, и запрос к ИИ задвоится.
+     * HTTP-таймаут клиента — OPENAI_TIMEOUT (40 с), так что 60 с хватает с запасом.
+     */
+    public int $timeout = 60;
 
     public function __construct(public int $aiTextId)
     {

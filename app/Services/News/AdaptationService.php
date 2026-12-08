@@ -44,9 +44,11 @@ class AdaptationService
                 $reaction = null;
             }
 
-            // Откатываем прежний вклад этой статьи.
+            // Откатываем прежний вклад этой статьи. Откатывается только та его часть,
+            // которая ещё «жива» (вклад затухает со временем), иначе снятие старой
+            // реакции создавало бы вес противоположного знака.
             if ($existing) {
-                $this->apply($user, $article, $existing->reaction, -1);
+                $this->apply($user, $article, $existing->reaction, -1, $existing->updated_at);
             }
 
             if ($reaction === null) {
@@ -65,12 +67,22 @@ class AdaptationService
         });
     }
 
-    /** direction: +1 применить, −1 откатить. */
-    private function apply(User $user, NewsArticle $article, string $reaction, int $direction): void
+    /**
+     * direction: +1 применить, −1 откатить.
+     * $since — когда реакция была поставлена (нужно только при откате).
+     */
+    private function apply(User $user, NewsArticle $article, string $reaction, int $direction, ?\Carbon\CarbonInterface $since = null): void
     {
         $cfg = config('ranking.adaptation');
         $sign = $reaction === NewsFeedback::INTERESTING ? 1 : -1;
-        $delta = $sign * $direction * $cfg['step'];
+        $step = (float) $cfg['step'];
+
+        // Откат: возвращаем лишь то, что не успело затухнуть.
+        if ($direction < 0 && $since !== null && ($half = (int) $cfg['decay_days']) > 0) {
+            $step *= 0.5 ** ($since->diffInDays(now(), true) / $half);
+        }
+
+        $delta = $sign * $direction * $step;
 
         // Темы статьи — те интересы пользователя, чьи слова в ней нашлись.
         foreach ($this->topicsOf($user, $article) as $slug) {
@@ -84,13 +96,23 @@ class AdaptationService
         }
     }
 
+    /**
+     * Сдвигает вес на delta.
+     *
+     * Важно: вес затухает со временем (период полураспада — ranking.adaptation.decay_days),
+     * поэтому сначала приводим хранимое значение к ЭФФЕКТИВНОМУ (тому, что пользователь
+     * видит сейчас), и только потом прибавляем сдвиг. Иначе реакция «воскрешала» бы
+     * давно затухший вес и могла даже усилить его в обратную сторону.
+     */
     private function bump(User $user, string $kind, string $key, float $delta, float $cap): void
     {
         $row = AdaptationWeight::firstOrNew(['user_id' => $user->id, 'kind' => $kind, 'key' => mb_substr($key, 0, 191)]);
-        $row->weight = max(-$cap, min($cap, (float) $row->weight + $delta));
+
+        $current = $row->exists ? $this->effective($row) : 0.0;
+        $new = max(-$cap, min($cap, $current + $delta));
 
         // Почти нулевые веса не храним — таблица не растёт зря.
-        if (abs($row->weight) < 0.01) {
+        if (abs($new) < 0.01) {
             if ($row->exists) {
                 $row->delete();
             }
@@ -98,8 +120,22 @@ class AdaptationService
             return;
         }
 
+        $row->weight = $new;
+        $row->updated_at = now(); // точка отсчёта затухания — момент последней реакции
         $row->save();
-        $row->touch(); // обновляем updated_at для затухания
+    }
+
+    /** Вес с учётом затухания на текущий момент. */
+    private function effective(AdaptationWeight $row): float
+    {
+        $half = (int) config('ranking.adaptation.decay_days', 30);
+        $w = (float) $row->weight;
+
+        if ($half > 0 && $row->updated_at) {
+            $w *= 0.5 ** ($row->updated_at->diffInDays(now(), true) / $half);
+        }
+
+        return $w;
     }
 
     /** @return array<int,string> */

@@ -52,12 +52,27 @@ class User extends Authenticatable
         return $this->hasMany(AdaptationWeight::class);
     }
 
-    /** Профиль создаётся лениво — при первом обращении. */
+    /**
+     * Профиль создаётся лениво — при первом обращении.
+     *
+     * Результат запоминается в связи `profile` этого экземпляра User: за один запрос
+     * плитки обращаются к профилю десятки раз (часовой пояс, возраст, интересы),
+     * и без этого каждое обращение было бы отдельным SQL-запросом.
+     * Изменения идут через тот же объект ($profile->update()), поэтому он остаётся актуальным.
+     */
     public function ensureProfile(): Profile
     {
-        return $this->profile()->firstOrCreate(
+        if ($this->relationLoaded('profile') && $this->getRelation('profile') instanceof Profile) {
+            return $this->getRelation('profile');
+        }
+
+        $profile = $this->profile()->firstOrCreate(
             ['user_id' => $this->id],
             ['timezone' => config('segodnyashka.default_timezone')],
         );
+
+        $this->setRelation('profile', $profile);
+
+        return $profile;
     }
 }

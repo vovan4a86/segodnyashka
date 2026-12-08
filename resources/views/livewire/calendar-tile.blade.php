@@ -44,7 +44,7 @@
                             aria-current="{{ $cell['is_today'] ? 'date' : 'false' }}"
                             aria-selected="{{ $cell['is_selected'] ? 'true' : 'false' }}"
                             @class([
-                                'relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
+                                'relative flex aspect-square min-h-9 flex-col items-center justify-center rounded-xl text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300',
                                 'bg-sky-500 font-bold text-white shadow-lg shadow-sky-900/40' => $cell['is_selected'],
                                 'hover:bg-white/10' => ! $cell['is_selected'],
                                 'text-slate-600' => ! $cell['in_month'] && ! $cell['is_selected'],

@@ -54,10 +54,14 @@
                             <p class="mt-2 text-sm leading-relaxed text-slate-200">{{ $t->content }}</p>
 
                             @if ($t->isOffline())
-                                <div class="mt-3 flex flex-wrap items-center gap-2">
-                                    <button type="button" wire:click="retry('{{ $k }}')" wire:loading.attr="disabled" wire:target="retry" class="btn-ghost !px-2.5 !py-1 text-xs">↻ Попробовать с ИИ ещё раз</button>
-                                    <span class="text-[11px] text-slate-500">ИИ не ответил — это заготовка, одна и та же для знака и дня.</span>
-                                </div>
+                                @if ($kind === 'today')
+                                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                                        <button type="button" wire:click="retry('{{ $k }}')" wire:loading.attr="disabled" wire:target="retry" class="btn-ghost !px-2.5 !py-1 text-xs">↻ Попробовать с ИИ ещё раз</button>
+                                        <span class="text-[11px] text-slate-500">ИИ не ответил — это заготовка, одна и та же для знака и дня.</span>
+                                    </div>
+                                @else
+                                    <p class="mt-3 text-[11px] text-slate-500">Для {{ $kind === 'past' ? 'прошлых' : 'будущих' }} дней используется заготовленный текст: ИИ пишет только на сегодня.</p>
+                                @endif
                             @endif
                         @endif
                     </section>

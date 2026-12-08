@@ -65,7 +65,7 @@
 @layer components {
     /* Плитка — базовый контейнер. Акцент задаётся модификаторами tile-*. */
     .tile {
-        @apply relative rounded-2xl border border-white/10 bg-night-800/70 p-5 shadow-lg shadow-black/20 backdrop-blur animate-fade-up;
+        @apply relative rounded-2xl border border-white/10 bg-night-800/70 p-4 shadow-lg shadow-black/20 backdrop-blur animate-fade-up sm:p-5;
     }
     .tile-title {
         @apply flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-400;
@@ -132,4 +132,39 @@
     .tile .bg-white { background-color: var(--color-night-800); }
     .tile .shadow, .tile .shadow-sm { box-shadow: none; }
     .tile .text-green-600 { color: rgb(110 231 183); }
+
+    /* Модальное окно подтверждения Breeze (<x-modal>) отображается вне .tile,
+       поэтому его светлые классы переопределяем отдельно. */
+    .fixed .bg-white { background-color: var(--color-night-800); }
+    .fixed .bg-white .text-gray-900, .fixed .bg-white .text-gray-800 { color: #fff; }
+    .fixed .bg-white .text-gray-600 { color: rgb(148 163 184); }
+    .fixed .bg-gray-500 { background-color: rgb(0 0 0 / 0.7); }
+    .fixed .bg-white input[type='password'] { background-color: var(--color-night-900); border-color: rgb(255 255 255 / 0.1); color: #fff; }
+}
+
+/* ---------------------------------------------------------------
+   Доступность и мелкая доводка
+---------------------------------------------------------------- */
+@layer base {
+    /* Видимый фокус с клавиатуры для всех интерактивных элементов, у которых нет своего. */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid rgb(167 139 250);
+        outline-offset: 2px;
+    }
+
+    /* На сенсорных экранах цели нажатия не меньше ~40px (рекомендация WCAG/Apple/Google). */
+    /* Только для кнопок-«кнопок»: у ячеек календаря, цветовых кружков и т.п. свой размер. */
+    @media (pointer: coarse) {
+        .btn-primary, .btn-ghost, .btn-danger, .chip { min-height: 2.5rem; }
+    }
+
+    /* Длинные слова и ссылки не ломают плитки. */
+    .tile { overflow-wrap: anywhere; }
+
+    /* Нативный date/select в тёмной теме. */
+    input[type='date']::-webkit-calendar-picker-indicator { filter: invert(0.8); cursor: pointer; }
+    select option { background-color: var(--color-night-800); color: #fff; }
+
+    /* Плавная прокрутка, кроме режима «уменьшить анимацию». */
+    @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 }

@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Настройки аккаунта — {{ config('segodnyashka.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
 </head>
 <body class="min-h-screen bg-night-950 text-slate-200 antialiased">
     <header class="border-b border-white/5">
@@ -30,5 +31,9 @@
             @include('profile.partials.delete-user-form')
         </section>
     </main>
+
+    {{-- Alpine.js поставляется вместе со скриптами Livewire. Без них не откроется
+         модальное окно подтверждения удаления аккаунта (компонент Breeze <x-modal>). --}}
+    @livewireScripts
 </body>
 </html>

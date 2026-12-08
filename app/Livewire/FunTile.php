@@ -9,6 +9,7 @@ use App\Services\UserClock;
 use App\Support\RuDate;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Reactive;
 use Livewire\Component;
 use RuntimeException;
@@ -27,9 +28,11 @@ class FunTile extends Component
     public string $tab = 'horoscope';
 
     /** Значение последнего броска — для анимации. */
+    #[Locked]
     public ?int $lastRoll = null;
 
     /** Карта только что вытянута (для анимации переворота). */
+    #[Locked]
     public bool $justDrawn = false;
 
     public ?string $error = null;
@@ -89,7 +92,8 @@ class FunTile extends Component
         $user = auth()->user();
         $sign = $user->ensureProfile()->zodiac();
 
-        if (! $sign) {
+        // Повтор с ИИ имеет смысл только для сегодняшнего дня.
+        if (! $sign || app(EntertainmentService::class)->dayKind($user, $this->day()) !== 'today') {
             return;
         }
 
@@ -118,9 +122,13 @@ class FunTile extends Component
         $horoscope = $setting = null;
 
         // Тексты запрашиваем только для вкладки «Гороскоп» — не тратим токены зря.
+        // ИИ вызываем ТОЛЬКО для сегодняшнего дня: иначе листание календаря
+        // по месяцам запускало бы платные генерации на каждый день. Для прошлых и
+        // будущих дней — офлайн-версия (бесплатно, всегда одинаковая).
         if ($this->tab === 'horoscope' && $sign) {
-            $horoscope = $ai->get(AiText::KIND_HOROSCOPE, $sign, $day, $user->id);
-            $setting = $ai->get(AiText::KIND_SETTING, $sign, $day, $user->id);
+            $allowAi = $kind === 'today';
+            $horoscope = $ai->get(AiText::KIND_HOROSCOPE, $sign, $day, $user->id, $allowAi);
+            $setting = $ai->get(AiText::KIND_SETTING, $sign, $day, $user->id, $allowAi);
         }
 
         return view('livewire.fun-tile', [

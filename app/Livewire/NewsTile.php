@@ -9,6 +9,7 @@ use App\Services\News\NewsRanker;
 use App\Services\News\NewsRepository;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -18,6 +19,8 @@ use Livewire\Component;
  */
 class NewsTile extends Component
 {
+    /** Сколько карточек показано. Меняется только методом more(); подмена с клиента запрещена. */
+    #[Locked]
     public int $limit = 0;
 
     /** true — учитывать реакции; false — только интересы (для сравнения). */
@@ -30,13 +33,16 @@ class NewsTile extends Component
     public bool $confirmReset = false;
 
     /** Сводка изменения интересов и состояние порядка до неё. */
+    #[Locked]
     public ?array $interestsChange = null;
 
-    /** @var array<int,int> id статьи => позиция до пересчёта (для показа сдвигов после смены интересов) */
-    public array $positionsBefore = [];
-
     /** Фоновое обновление запрошено — показываем индикатор. */
+    #[Locked]
     public bool $refreshing = false;
+
+    /** Последняя скрытая вами новость — чтобы можно было сразу отменить («Вернуть»). */
+    #[Locked]
+    public ?array $lastHidden = null;
 
     public function mount(): void
     {
@@ -119,17 +125,29 @@ class NewsTile extends Component
         unset($this->ranked, $this->adaptSummary);
 
         if ($result === NewsFeedback::NOT_INTERESTING) {
-            $this->dispatch('notify', message: 'Скрыто. Похожие материалы будут показываться реже.');
+            $article = \App\Models\NewsArticle::find($articleId);
+            $this->lastHidden = $article ? ['id' => $article->id, 'title' => \Illuminate\Support\Str::limit($article->title, 70)] : null;
         } elseif ($result === NewsFeedback::INTERESTING) {
+            $this->lastHidden = null;
             $this->dispatch('notify', message: 'Учтём: больше подобного.');
         }
     }
 
-    public function undoHide(int $articleId, AdaptationService $adaptation): void
+    /** Отмена только что сделанного скрытия. Работает только для самой последней скрытой новости. */
+    public function undoHide(AdaptationService $adaptation): void
     {
-        // Повторное «не интересно» снимает реакцию.
-        $adaptation->react(auth()->user(), $articleId, NewsFeedback::NOT_INTERESTING);
+        if (! $this->lastHidden) {
+            return;
+        }
+
+        $adaptation->react(auth()->user(), (int) $this->lastHidden['id'], NewsFeedback::NOT_INTERESTING);
+        $this->lastHidden = null;
         unset($this->ranked, $this->adaptSummary);
+    }
+
+    public function dismissHidden(): void
+    {
+        $this->lastHidden = null;
     }
 
     // ---------- интерфейс ----------
@@ -173,13 +191,13 @@ class NewsTile extends Component
 
     public function more(): void
     {
-        $this->limit += (int) config('ranking.page_size', 8);
+        // Потолок: даже честными кликами нет смысла рендерить сотни карточек.
+        $this->limit = min($this->limit + (int) config('ranking.page_size', 8), 96);
     }
 
     public function dismissChange(): void
     {
         $this->interestsChange = null;
-        $this->positionsBefore = [];
     }
 
     // ---------- события ----------
@@ -191,6 +209,15 @@ class NewsTile extends Component
     #[On('interests-updated')]
     public function onInterestsUpdated(array $added = [], array $removed = []): void
     {
+        // Входные данные приходят из события браузера и могут быть подделаны:
+        // оставляем только короткие строки и ограничиваем количество.
+        $clean = fn (array $a) => array_slice(array_map(
+            fn ($v) => mb_substr((string) $v, 0, 64),
+            array_filter($a, 'is_string'),
+        ), 0, 15);
+        $added = array_values($clean($added));
+        $removed = array_values($clean($removed));
+
         $before = $this->ranked['items']->mapWithKeys(fn ($s) => [$s->article->id => $s->position])->all();
 
         unset($this->ranked);
@@ -220,7 +247,6 @@ class NewsTile extends Component
         usort($up, fn ($a, $b) => $b['delta'] <=> $a['delta']);
         usort($down, fn ($a, $b) => $b['delta'] <=> $a['delta']);
 
-        $this->positionsBefore = $before;
         $this->interestsChange = [
             'added' => $added,
             'removed' => $removed,

@@ -45,6 +45,17 @@
         </div>
     @endif
 
+    {{-- ===== Отмена скрытия ===== --}}
+    @if ($lastHidden)
+        <div class="mt-4 flex animate-pop flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-night-900/70 p-3 text-xs text-slate-300" role="status">
+            <span class="min-w-0">Скрыто: «{{ $lastHidden['title'] }}». Похожее будет попадаться реже.</span>
+            <span class="flex shrink-0 gap-2">
+                <button type="button" wire:click="undoHide" class="btn-ghost !px-2.5 !py-1 text-xs">↩ Вернуть</button>
+                <button type="button" wire:click="dismissHidden" class="text-slate-500 hover:text-white" aria-label="Закрыть">✕</button>
+            </span>
+        </div>
+    @endif
+
     {{-- ===== Баннер: изменение интересов ===== --}}
     @if ($interestsChange)
         <div class="mt-4 animate-pop rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-sm text-emerald-100" role="status">

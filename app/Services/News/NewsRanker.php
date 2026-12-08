@@ -155,7 +155,7 @@ class NewsRanker
                     if ($common !== []) {
                         $reasons[] = [
                             'type' => 'age',
-                            'label' => 'Возрастная группа ('.$group['label'].') чаще читает эту тему',
+                            'label' => 'Надбавка по возрасту ('.$group['label'].'): наша настройка, не статистика',
                             'value' => $group['bonus'],
                         ];
                         $base += $group['bonus'];
