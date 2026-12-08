@@ -13,10 +13,18 @@ class AiText extends Model
     public const READY = 'ready';
     public const FAILED = 'failed';
 
-    protected $fillable = ['kind', 'sign', 'date', 'status', 'content', 'error', 'attempts'];
+    public const SOURCE_AI = 'ai';
+    public const SOURCE_OFFLINE = 'offline';
+
+    protected $fillable = ['kind', 'sign', 'date', 'status', 'source', 'content', 'error', 'attempts', 'started_at'];
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'attempts' => 'integer'];
+        return ['date' => 'date', 'attempts' => 'integer', 'started_at' => 'datetime'];
+    }
+
+    public function isOffline(): bool
+    {
+        return $this->source === self::SOURCE_OFFLINE;
     }
 }

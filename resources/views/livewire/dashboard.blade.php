@@ -16,16 +16,9 @@
         <livewire:habits-tile :date="$date" wire:key="habits" />
     </section>
 
-    {{-- Этап 5: развлечения --}}
+    {{-- Развлечения --}}
     <section class="md:col-span-2 xl:col-span-4" aria-label="Развлечения">
-        <div class="tile tile-violet">
-            <div class="flex items-center justify-between">
-                <h2 class="tile-title">🔮 Развлечения</h2>
-                <span class="badge-fun">развлекательный контент</span>
-            </div>
-            <p class="mt-3 text-sm text-slate-500">Гороскоп, Таро и кубик появятся на следующих этапах.</p>
-            <p class="mt-1 text-xs text-slate-600">День: {{ \App\Support\RuDate::full($selected) }}</p>
-        </div>
+        <livewire:fun-tile :date="$date" wire:key="fun" />
     </section>
 
     {{-- Новости --}}
