@@ -50,8 +50,13 @@ class ProfileTile extends Component
         $this->editing = false;
         $this->lastChange = ($change['added'] || $change['removed']) ? $change : null;
 
-        // Плитка новостей (этап 4) подписана на это событие и пересчитает подборку.
-        $this->dispatch('interests-updated', added: $change['added'], removed: $change['removed']);
+        // Плитка новостей подписана на это событие и пересчитает подборку.
+        // Отправляем только если интересы реально изменились — иначе баннер «подборка
+        // пересчитана» появлялся бы и при смене одного лишь часового пояса.
+        if ($change['added'] || $change['removed']) {
+            $this->dispatch('interests-updated', added: $change['added'], removed: $change['removed']);
+        }
+
         $this->dispatch('profile-updated');
         $this->dispatch('notify', message: 'Профиль сохранён');
     }

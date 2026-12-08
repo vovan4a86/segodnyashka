@@ -24,15 +24,12 @@
                 <span class="badge-fun">развлекательный контент</span>
             </div>
             <p class="mt-3 text-sm text-slate-500">Гороскоп, Таро и кубик появятся на следующих этапах.</p>
-            <p class="mt-1 text-xs text-slate-600">День: {{ $selected->translatedFormat('j F Y') }}</p>
+            <p class="mt-1 text-xs text-slate-600">День: {{ \App\Support\RuDate::full($selected) }}</p>
         </div>
     </section>
 
-    {{-- Этап 4: новости --}}
+    {{-- Новости --}}
     <section class="md:col-span-2 xl:col-span-12" aria-label="Новости">
-        <div class="tile tile-slate">
-            <h2 class="tile-title">📰 Новости для вас</h2>
-            <p class="mt-3 text-sm text-slate-500">Подборка появится на следующем этапе.</p>
-        </div>
+        <livewire:news-tile wire:key="news" />
     </section>
 </div>

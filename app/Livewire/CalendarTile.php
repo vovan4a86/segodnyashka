@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Services\HabitService;
 use App\Services\UserClock;
+use App\Support\RuDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -145,8 +146,8 @@ class CalendarTile extends Component
         return view('livewire.calendar-tile', [
             'weeks' => $weeks,
             'selectedWeekIndex' => $selectedWeekIndex,
-            'monthTitle' => mb_convert_case($monthStart->translatedFormat('LLLL Y'), MB_CASE_TITLE, 'UTF-8'),
-            'selectedTitle' => $selected->translatedFormat('l, j F Y'),
+            'monthTitle' => RuDate::monthYear($monthStart),
+            'selectedTitle' => RuDate::fullWithWeekday($selected),
             'isToday' => $selected->isSameDay($today),
             'weekdays' => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
         ]);

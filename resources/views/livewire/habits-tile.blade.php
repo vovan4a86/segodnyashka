@@ -2,7 +2,7 @@
     {{-- Заголовок + прогресс --}}
     <div class="flex items-center justify-between gap-2">
         <h2 class="tile-title">✅ Привычки <span class="font-normal normal-case text-slate-500">· {{ $dayLabel }}</span></h2>
-        <button type="button" wire:click="openCreate" class="btn-ghost !px-2.5 !py-1.5 text-xs">+ Добавить</button>
+        <button type="button" wire:click="openCreate" class="btn-ghost !px-2.5 !py-1.5 text-xs" title="Создать новую привычку">+ Добавить</button>
     </div>
 
     @if ($total > 0)
@@ -16,6 +16,32 @@
             </div>
         </div>
     @endif
+
+
+    {{-- Справка: как добавлять и отмечать привычки (запоминаем, что пользователь её свернул) --}}
+    <div x-data="{ open: JSON.parse(localStorage.getItem('habits-help-open') ?? 'true') }"
+         x-init="$watch('open', v => localStorage.setItem('habits-help-open', JSON.stringify(v)))"
+         class="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-500/5 text-sm">
+        <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open"
+                class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-emerald-100">
+            <span>💡 Как это работает</span>
+            <span class="text-xs text-emerald-300" x-text="open ? 'Скрыть ▲' : 'Показать ▼'"></span>
+        </button>
+        <div x-show="open" x-transition.opacity.duration.150ms x-cloak class="space-y-2 border-t border-emerald-400/10 px-3 py-3 text-slate-300">
+            <ol class="list-decimal space-y-1.5 pl-5">
+                <li><b class="text-white">Добавьте привычку</b> кнопкой «+ Добавить»: введите название, выберите значок и цвет.</li>
+                <li><b class="text-white">Отметьте выполнение</b> — нажмите на квадрат слева от привычки. Галочка значит «сделано». Нажмите ещё раз, чтобы снять отметку.</li>
+                <li><b class="text-white">Выберите день</b> в календаре — отметки показываются именно для него. Так можно отметить пропущенное за прошлые дни.</li>
+                <li><b class="text-white">Смотрите историю</b> по значку 📊: серия дней подряд, выполнение за 7 и 30 дней, тепловая карта.</li>
+            </ol>
+            <ul class="space-y-1 text-xs text-slate-400">
+                <li>• Привычки ежедневные: у каждой один из двух статусов — «сделано» или «не сделано».</li>
+                <li>• Новая привычка появляется в списке с того дня, на котором вы её создали, и в более ранние дни не показывается.</li>
+                <li>• Отметить можно сегодняшний и прошлые дни. Будущие дни закрыты.</li>
+                <li>• 🗄️ «В архив» прячет привычку из списка, но сохраняет историю. Вернуть её можно в разделе «Архив».</li>
+            </ul>
+        </div>
+    </div>
 
     @if ($this->isFuture)
         <p class="mt-3 rounded-lg border border-sky-400/20 bg-sky-500/10 p-2.5 text-xs text-sky-200">
@@ -63,7 +89,7 @@
             </div>
 
             @unless ($editingId)
-                <p class="field-hint">Привычка начнётся с {{ $this->isFuture ? 'сегодняшнего дня' : 'выбранного дня' }} и будет ежедневной.</p>
+                <p class="field-hint">Привычка начнётся с {{ $this->isFuture ? 'сегодняшнего дня' : 'выбранного дня' }} и будет ежедневной. После сохранения она появится в списке — отмечайте её квадратом слева.</p>
             @endunless
 
             <div class="flex justify-end gap-2">
@@ -145,7 +171,7 @@
                             @endphp
                             @for ($i = 0; $i < $firstDow; $i++) <span class="size-3"></span> @endfor
                             @foreach ($s['grid'] as $cell)
-                                <span title="{{ \Carbon\CarbonImmutable::parse($cell['date'])->translatedFormat('j F') }}: {{ $cell['done'] ? 'сделано' : ($cell['active'] ? 'не сделано' : 'привычки ещё не было') }}"
+                                <span title="{{ \App\Support\RuDate::dayMonth(\Carbon\CarbonImmutable::parse($cell['date'])) }}: {{ $cell['done'] ? 'сделано' : ($cell['active'] ? 'не сделано' : 'привычки ещё не было') }}"
                                       @class([
                                           'size-3 rounded-[3px]',
                                           \App\Support\HabitColor::bg($habit->color) => $cell['done'],
@@ -166,13 +192,18 @@
                         <p class="mt-2 text-sm text-slate-400">На этот день пока ничего нет.</p>
                     @else
                         <p class="mt-2 text-sm text-slate-300">На {{ $dayLabel === 'сегодня' ? 'сегодня' : $dayLabel }} привычек нет.</p>
-                        <p class="mt-1 text-xs text-slate-500">Привычка показывается начиная с даты, с которой её создали.</p>
+                        <p class="mt-1 text-xs text-slate-500">Нажмите «Добавить привычку», затем отмечайте её каждый день квадратом слева. Привычка показывается начиная с даты создания.</p>
                         <button type="button" wire:click="openCreate" class="btn-primary mt-4">Добавить привычку</button>
                     @endif
                 </div>
             @endunless
         @endforelse
     </div>
+
+
+    @if ($total > 0 && ! $this->isFuture)
+        <p class="mt-3 text-center text-xs text-slate-500">Нажмите на квадрат слева, чтобы отметить привычку на {{ $dayLabel }}. Повторное нажатие снимает отметку.</p>
+    @endif
 
     {{-- АРХИВ --}}
     @if ($this->archived->isNotEmpty())

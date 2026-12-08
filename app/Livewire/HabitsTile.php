@@ -6,6 +6,7 @@ use App\Models\Habit;
 use App\Services\HabitService;
 use App\Services\HabitStats;
 use App\Services\UserClock;
+use App\Support\RuDate;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
@@ -229,7 +230,7 @@ class HabitsTile extends Component
         $total = $this->habits->count();
 
         return view('livewire.habits-tile', [
-            'dayLabel' => $day->isSameDay($clock->today()) ? 'сегодня' : $day->translatedFormat('j F'),
+            'dayLabel' => $day->isSameDay($clock->today()) ? 'сегодня' : RuDate::dayMonth($day),
             'done' => $done,
             'total' => $total,
             'percent' => $total > 0 ? (int) round($done / $total * 100) : 0,

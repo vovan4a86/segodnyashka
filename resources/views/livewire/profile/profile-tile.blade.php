@@ -71,7 +71,7 @@
             <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div class="rounded-xl bg-white/5 p-3">
                     <dt class="text-xs text-slate-500">Дата рождения</dt>
-                    <dd class="mt-0.5 font-medium text-white">{{ $profile->birth_date->translatedFormat('j F Y') }}</dd>
+                    <dd class="mt-0.5 font-medium text-white">{{ \App\Support\RuDate::full($profile->birth_date) }}</dd>
                 </div>
                 <div class="rounded-xl bg-white/5 p-3">
                     <dt class="text-xs text-slate-500">До дня рождения</dt>

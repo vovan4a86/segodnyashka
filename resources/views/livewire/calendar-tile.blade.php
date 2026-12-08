@@ -40,7 +40,7 @@
                     <button type="button" role="gridcell"
                             wire:click="select('{{ $cell['date'] }}')"
                             wire:key="day-{{ $cell['date'] }}"
-                            aria-label="{{ \Carbon\CarbonImmutable::parse($cell['date'])->translatedFormat('j F Y') }}@if($cell['total']), выполнено {{ $cell['done'] }} из {{ $cell['total'] }}@endif"
+                            aria-label="{{ \App\Support\RuDate::full(\Carbon\CarbonImmutable::parse($cell['date'])) }}@if($cell['total']), выполнено {{ $cell['done'] }} из {{ $cell['total'] }}@endif"
                             aria-current="{{ $cell['is_today'] ? 'date' : 'false' }}"
                             aria-selected="{{ $cell['is_selected'] ? 'true' : 'false' }}"
                             @class([
@@ -74,7 +74,7 @@
     {{-- Выбранный день --}}
     <div class="mt-4 rounded-xl bg-white/5 p-3 text-sm">
         <p class="text-xs text-slate-500">Выбранный день</p>
-        <p class="font-medium capitalize text-white">{{ $selectedTitle }}</p>
+        <p class="font-medium text-white first-letter:uppercase">{{ $selectedTitle }}</p>
         @if ($isToday)
             <p class="mt-0.5 text-xs text-sky-300">Это сегодня</p>
         @endif
