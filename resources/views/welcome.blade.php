@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('segodnyashka.name') }} — {{ config('segodnyashka.tagline') }}</title>
     <meta name="description" content="{{ config('segodnyashka.description') }}">
+
+    <meta name="robots" content="noindex, nofollow">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-night-950 text-slate-200 antialiased">

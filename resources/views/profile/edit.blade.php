@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Настройки аккаунта — {{ config('segodnyashka.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <meta name="robots" content="noindex, nofollow">
     @livewireStyles
 </head>
 <body class="min-h-screen bg-night-950 text-slate-200 antialiased">

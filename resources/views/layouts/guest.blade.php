@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ config('segodnyashka.description') }}">
     <title>{{ config('segodnyashka.name') }}</title>
+
+    <meta name="robots" content="noindex, nofollow">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-night-950 text-slate-200 antialiased">

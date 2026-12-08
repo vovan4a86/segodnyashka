@@ -8,6 +8,8 @@
     <meta name="theme-color" content="#0b0d17">
     <title>{{ $title ?? config('segodnyashka.name') }}</title>
 
+    <meta name="robots" content="noindex, nofollow">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
